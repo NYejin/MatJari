@@ -124,9 +124,22 @@ public class PerformanceService {
      * asOf: 정렬과 nextSessionStartsAt의 기준 시각. 페이지를 넘기는 동안 기준이 바뀌어 항목이 중복/누락되지
      * 않도록 프론트가 첫 페이지 시각을 고정해 넘긴다. 없으면 현재(KST).
      */
+    /** 끝난 공연까지 보는 목록의 회차 하한(모든 회차보다 이전). */
+    private static final LocalDateTime EARLIEST = LocalDateTime.of(2000, 1, 1, 0, 0);
+
     @Transactional(readOnly = true)
     public PageResponse<PerformanceSummaryResponse> search(String query, int page, int size,
                                                            LocalDateTime asOf) {
+        return search(query, page, size, asOf, false);
+    }
+
+    /**
+     * includeEnded=true면 끝난 공연(오늘 0시 이후 회차가 없는 공연)도 함께 돌려준다. 정렬은 그대로라
+     * 다가오는 회차가 있는 공연이 먼저, 끝난 공연은 그 뒤(최근 등록순)에 온다. 숨긴 공연은 계속 뺀다.
+     */
+    @Transactional(readOnly = true)
+    public PageResponse<PerformanceSummaryResponse> search(String query, int page, int size,
+                                                           LocalDateTime asOf, boolean includeEnded) {
         String q = Performance.cleanDisplayText(query);
         if (q != null && q.length() > QUERY_MAX_LENGTH) {
             throw new FieldValidationException("query", "검색어는 100자 이하로 입력해주세요.");
@@ -140,7 +153,7 @@ public class PerformanceService {
         Page<Performance> result = performanceRepository.search(
                 LikePatterns.contains(q),
                 now,
-                now.toLocalDate().atStartOfDay(),   // 끝난 공연(오늘 0시 이후 회차 없음)은 빼기
+                includeEnded ? EARLIEST : now.toLocalDate().atStartOfDay(),   // 기본은 끝난 공연(오늘 0시 이후 회차 없음) 빼기
                 PageRequest.of(page, pageSize));
 
         Map<Long, PerformanceSessionRepository.SessionStats> stats = result.isEmpty()

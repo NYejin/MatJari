@@ -111,6 +111,8 @@ function PerformanceList({ notice }: { notice: string | null }) {
   const { profile } = useAuth();
   const isAdmin = profile?.role === "ADMIN";
   const [query, setQuery] = useState("");
+  /** 지난(끝난) 공연도 보기 — 기본은 숨김 */
+  const [includeEnded, setIncludeEnded] = useState(false);
   const debouncedQuery = useDebouncedValue(query.trim(), 300);
   const [state, setState] = useState<ListState>({ status: "loading" });
   const [loadingMore, setLoadingMore] = useState(false);
@@ -131,7 +133,7 @@ function PerformanceList({ notice }: { notice: string | null }) {
     // 진행 중이던 "더 보기"는 이전 세대라 버려지므로 로딩 표시도 여기서 해제 (고착 방지)
     setLoadingMore(false);
     performancesApi
-      .list({ query: debouncedQuery, page: 0, asOf: asOf.current }, controller.signal)
+      .list({ query: debouncedQuery, includeEnded, page: 0, asOf: asOf.current }, controller.signal)
       .then((res) => {
         if (gen !== generation.current) return;
         setState({
@@ -147,7 +149,7 @@ function PerformanceList({ notice }: { notice: string | null }) {
         setState({ status: "error", message: parseApiError(err, "공연 목록을 불러오지 못했습니다.").message });
       });
     return () => controller.abort();
-  }, [debouncedQuery, retryKey]);
+  }, [debouncedQuery, includeEnded, retryKey]);
 
   const loadMore = async () => {
     if (state.status !== "success" || loadingMore) return;
@@ -155,7 +157,7 @@ function PerformanceList({ notice }: { notice: string | null }) {
     setLoadingMore(true);
     setMoreError(null);
     try {
-      const res = await performancesApi.list({ query: debouncedQuery, page: state.page + 1, asOf: asOf.current });
+      const res = await performancesApi.list({ query: debouncedQuery, includeEnded, page: state.page + 1, asOf: asOf.current });
       if (gen !== generation.current) return;
       setState((prev) =>
         prev.status === "success"
@@ -181,8 +183,8 @@ function PerformanceList({ notice }: { notice: string | null }) {
       ? "공연 목록을 불러오는 중..."
       : state.status === "success"
         ? debouncedQuery
-          ? `"${debouncedQuery}" 검색 결과 ${state.totalElements}개`
-          : `공연 ${state.totalElements}개`
+          ? `"${debouncedQuery}" 검색 결과 ${state.totalElements}개${includeEnded ? " (지난 공연 포함)" : ""}`
+          : `공연 ${state.totalElements}개${includeEnded ? " (지난 공연 포함)" : ""}`
         : "";
 
   return (
@@ -227,6 +229,15 @@ function PerformanceList({ notice }: { notice: string | null }) {
             placeholder="공연 제목을 입력하세요"
             autoComplete="off"
           />
+          <label className="flex w-fit items-center gap-2 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              checked={includeEnded}
+              onChange={(e) => setIncludeEnded(e.target.checked)}
+              className="h-4 w-4"
+            />
+            지난 공연도 보기
+          </label>
         </form>
 
         <p className={liveRegionClass(statusText, ui.status)} role="status">
@@ -276,7 +287,7 @@ function PerformanceList({ notice }: { notice: string | null }) {
                           다음 회차 · {formatKstDateTime(item.nextSessionStartsAt)}
                         </span>
                       ) : (
-                        <span className={cls.itemNoSession}>예정된 회차 없음</span>
+                        <span className={cls.itemNoSession}>지난 공연 · 예정된 회차 없음</span>
                       )}
                       <span className={badgeTone.sky}>회차 {item.sessionCount}개</span>
                     </span>

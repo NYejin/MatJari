@@ -43,14 +43,15 @@ public class PerformanceController {
     private final PerformancePreviewService previewService;
     private final PerformanceSourceService sourceService;
 
-    /** 목록. asOf("yyyy-MM-ddTHH:mm", 선택): 페이지를 넘기는 동안 정렬 기준 시각 고정. 형식 오류는 400. */
+    /** 목록. asOf("yyyy-MM-ddTHH:mm", 선택): 페이지를 넘기는 동안 정렬 기준 시각 고정. 형식 오류는 400. includeEnded: 끝난 공연도 함께(기본 false). */
     @GetMapping
     public PageResponse<PerformanceSummaryResponse> search(
             @RequestParam(required = false) String query,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime asOf) {
-        return performanceService.search(query, page, size, asOf);
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime asOf,
+            @RequestParam(defaultValue = "false") boolean includeEnded) {
+        return performanceService.search(query, page, size, asOf, includeEnded);
     }
 
     /** 링크로 기존 공연 조회 — {exists, performanceId|null}. */

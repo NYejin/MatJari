@@ -24,7 +24,7 @@ export const performancesApi = {
     const query = params.query?.trim();
     const { data } = await apiClient.get<PageResponse<PerformanceSummary>>("/performances", {
       // 빈 값은 보내지 않는다
-      params: { query: query || undefined, page: params.page ?? 0, asOf: params.asOf },
+      params: { query: query || undefined, page: params.page ?? 0, asOf: params.asOf, includeEnded: params.includeEnded || undefined },
       signal,
     });
     return data;

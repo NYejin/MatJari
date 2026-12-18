@@ -104,7 +104,7 @@ class PerformanceControllerSliceTest {
 
     @Test
     void listResponseShape() throws Exception {
-        when(performanceService.search(eq("두아"), eq(0), eq(20), eq(null))).thenReturn(new PageResponse<>(
+        when(performanceService.search(eq("두아"), eq(0), eq(20), eq(null), eq(false))).thenReturn(new PageResponse<>(
                 List.of(new PerformanceSummaryResponse(100L, "두아 리파 내한",
                         "KSPO DOME", SHOW, 2, 3),
                         new PerformanceSummaryResponse(101L, "지난 공연",
@@ -376,7 +376,7 @@ class PerformanceControllerSliceTest {
 
     @Test
     void asOfParameterIsParsedAndInvalidFormatIs400() throws Exception {
-        when(performanceService.search(eq(null), eq(1), eq(20), eq(LocalDateTime.of(2026, 10, 6, 12, 0))))
+        when(performanceService.search(eq(null), eq(1), eq(20), eq(LocalDateTime.of(2026, 10, 6, 12, 0)), eq(false)))
                 .thenReturn(new PageResponse<>(List.of(), 1, 20, 0, 0));
         mockMvc.perform(auth(get("/api/performances").param("page", "1").param("asOf", "2026-10-06T12:00")))
                 .andExpect(status().isOk())

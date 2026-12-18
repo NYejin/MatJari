@@ -312,6 +312,17 @@ class PerformanceServiceTest {
         verify(sessionRepository).findStats(List.of(100L), truncated);
     }
 
+    @Test
+    void searchIncludeEndedWidensTheSessionFloorButKeepsNowForOrdering() {
+        LocalDateTime asOf = LocalDateTime.of(2026, 10, 1, 9, 30);
+        when(performanceRepository.search(eq("%"), eq(asOf), eq(LocalDateTime.of(2000, 1, 1, 0, 0)), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(performance(100L, kspo, registrant)), PageRequest.of(0, 20), 1));
+
+        assertThat(service.search(null, 0, 20, asOf, true).content()).hasSize(1);
+
+        verify(sessionRepository).findStats(List.of(100L), asOf);
+    }
+
     // ---- 10분 단위 ----
 
     @Test

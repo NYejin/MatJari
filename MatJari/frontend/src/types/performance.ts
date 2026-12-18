@@ -133,6 +133,8 @@ export interface PerformancePreview {
 
 export interface PerformanceListParams {
   query?: string;
+  /** true면 끝난 공연도 함께 */
+  includeEnded?: boolean;
   /** 0부터 */
   page?: number;
   /**

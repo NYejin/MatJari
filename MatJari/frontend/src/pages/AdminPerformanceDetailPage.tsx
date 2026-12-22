@@ -18,7 +18,6 @@ import SessionEditor, { checkSessionChanges, initialSessionRows, type SessionRow
 import TextField from "../components/TextField";
 import ZoneDrawDialog, { type LocalBackground } from "../components/ZoneDrawDialog";
 import ZoneEditor from "../components/ZoneEditor";
-import ZoneMap, { hasShapedZone } from "../components/ZoneMap";
 import SeatmapUpload from "../components/SeatmapUpload";
 import type { AiExtractResult, SeatmapImage } from "../types/performance";
 import { button, input, linkButton, liveRegionClass, tbl, tone, ui } from "../components/adminUi";
@@ -885,22 +884,19 @@ function ZonesCard({ detail, onUpdated }: CardProps) {
           <p className={`${ui.hint} basis-full`}>
             AI로 다시 읽어 아래 목록을 바꿔요(보관된 결과를 쓰지 않고 새로 읽음, 월 횟수 없음, 하루 전체 상한은 적용). 저장하기 전에는 공연에 반영되지 않아요.
           </p>
-          <div className="flex basis-full flex-wrap items-center gap-2">
-            <button type="button" className={button.outline} disabled={aiBusy !== null || busy} onClick={() => setDrawing(true)}>
-              직접 그리기
-            </button>
-            <span className={ui.hint}>좌석표 위에 구역 도형을 직접 그리거나 고쳐요. AI를 쓰지 않아요.</span>
-          </div>
           {aiNote && (
             <p className={`${ui.notice} basis-full`} role="status">
               {aiNote}
             </p>
           )}
         </div>
-        {image && hasShapedZone(toPayloadZones(rows)) && (
-          <ZoneMap zones={toPayloadZones(rows)} aspect={aspect} seatmapImage={image} />
-        )}
-        <ZoneEditor rows={rows} aspect={aspect} onChange={setRows} disabled={busy || aiBusy !== null} />
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary-600 bg-primary-50 px-2 py-2">
+          <button type="button" className={button.solid} disabled={aiBusy !== null || busy} onClick={() => setDrawing(true)}>
+            구역 도형 직접 그리기·고치기
+          </button>
+          <span className={ui.body}>큰 창이 열리고 좌석표 위에 구역 도형을 그리거나 고칠 수 있어요. AI를 쓰지 않아요.</span>
+        </div>
+        <ZoneEditor rows={rows} aspect={aspect} onChange={setRows} disabled={busy || aiBusy !== null} seatmapImage={image} />
         {drawing && (
           <ZoneDrawDialog
             rows={rows}

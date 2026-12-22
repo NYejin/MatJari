@@ -32,6 +32,9 @@ final class ZoneConsistency {
     /** 같은 색으로 볼 RGB 거리. */
     static final double SAME_COLOR = 50;
 
+    /** 범례 칩끼리 다른 색으로 볼 최소 RGB 거리. */
+    static final double DISTINCT_CHIP = 15;
+
     private ZoneConsistency() {}
 
     /** 범례 칩 하나: 경계 상자와 평균 색. */
@@ -59,9 +62,14 @@ final class ZoneConsistency {
             if (owned.size() < 3) {
                 return unchanged;
             }
-            List<Chip> chips = legendChips(img, owned);
-            log.info("범례 칩 {}개", chips.size());
+            List<Chip> found = legendChips(img, owned);
+            log.info("범례 칩 {}개", found.size());
             int bg = mapBackground(img, owned);
+            boolean mismatch = found.size() >= 2 && legendMismatch(zones, byId, color, found, bg, reread);
+            if (mismatch) {
+                log.info("이름이 확인된 구역의 절반 이상이 범례 색과 달라 범례를 잘못 찾은 것으로 보고 쓰지 않음");
+            }
+            List<Chip> chips = mismatch ? List.of() : found;
             if (chips.size() >= 2) {
                 dropOffLegend(zones, byId, color, chips, bg, reread, img);
                 trimGrayPart(zones, byId, color, chips, bg, img);
@@ -98,6 +106,24 @@ final class ZoneConsistency {
             log.info("구역 점검 실패, 원래 결과 사용: {}", e.getClass().getSimpleName());
             return unchanged;
         }
+    }
+
+    /** 확대 타일에서 이름이 다시 읽힌 구역이 5개 이상이고 그 절반 이상이 범례 색과 다르면, 구역이 아니라 찾은 범례가 틀린 것이다. */
+    static boolean legendMismatch(Map<String, List<Integer>> zones, Map<Integer, ShapeSegmenter.Segment> byId, Map<Integer, Integer> color,
+                                  List<Chip> chips, int bg, Map<Integer, String> reread) {
+        int confirmed = 0, off = 0;
+        for (Map.Entry<String, List<Integer>> z : zones.entrySet()) {
+            String key = DetailExtractionService.keyOf(z.getKey());
+            List<Integer> ids = z.getValue().stream().filter(byId::containsKey).toList();
+            if (key == null || ids.stream().noneMatch(id -> reread.get(id) != null && key.equals(DetailExtractionService.keyOf(reread.get(id))))) {
+                continue;
+            }
+            confirmed++;
+            if (ids.stream().noneMatch(id -> inLegend(color.get(id), chips, bg))) {
+                off++;
+            }
+        }
+        return confirmed >= 5 && off * 2 >= confirmed;
     }
 
     private static List<ShapeSegmenter.Segment> owned(Map<String, List<Integer>> zones, Map<Integer, ShapeSegmenter.Segment> byId) {
@@ -1483,7 +1509,7 @@ final class ZoneConsistency {
                     row.add(d);
                 }
             }
-            if (row.size() > best.size()) {
+            if (row.size() > best.size() && distinctColors(row)) {
                 best = row;
             }
         }
@@ -1512,7 +1538,7 @@ final class ZoneConsistency {
                         col.add(d);
                     }
                 }
-                if (col.size() > best.size()) {
+                if (col.size() > best.size() && distinctColors(col)) {
                     best = col;
                     column = true;
                 }
@@ -1539,6 +1565,11 @@ final class ZoneConsistency {
             out.sort((a, b) -> Integer.compare(a.x0(), b.x0()));
         }
         return out;
+    }
+
+    /** 서로 다른 색이 2개 이상인 줄만 범례다. 색이 모두 같은 줄은 안내문 글자 조각이다(멜론 214353: 연한 글자 조각 3개를 칩으로 봐 흰 구역을 모두 뺐다). */
+    static boolean distinctColors(List<Chip> row) {
+        return row.stream().anyMatch(a -> row.stream().anyMatch(b -> dist(a.rgb(), b.rgb()) >= DISTINCT_CHIP));
     }
 
     private static void scanBand(int[] rgb, int w, int y0, int y1, int bg, double minBg, List<Chip> out, List<int[]> blobs) {

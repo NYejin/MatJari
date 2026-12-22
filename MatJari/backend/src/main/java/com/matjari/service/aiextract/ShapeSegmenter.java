@@ -1023,6 +1023,18 @@ public class ShapeSegmenter {
         return Math.abs(shoelaceArea(s.pixels())) > s.area() * 1.5;
     }
 
+    /**
+     * 좌석 블록 대부분(절반 이상)이 흰색인 지도의 크고 꽉 찬 흰 블록(KSPO DOME 플로어 A·B·D)은 구조물이 아니라 좌석이다.
+     * 흰 무대가 섞여 들어와도 타일 글자(STAGE)로 걸러진다.
+     */
+    private static boolean whiteSeatBlock(Segment sg, List<Segment> found, double median) {
+        if (sg.val() < 225 || sg.area() > median * 6 || loose(sg)) {
+            return false;
+        }
+        long white = found.stream().filter(s -> s.sat() < 0.2 && s.val() >= 225).count();
+        return white * 2 >= found.size();
+    }
+
     static List<Segment> dropStageLike(List<Segment> found) {
         if (found.size() < 5) {
             return found;
@@ -1031,7 +1043,7 @@ public class ShapeSegmenter {
         double median = areas[areas.length / 2];
         List<Segment> out = new ArrayList<>();
         for (Segment sg : found) {
-            if (sg.sat() < 0.2 && sg.val() >= 90 && sg.area() > median * 2.5) { // 검은색 큰 블록(i-dle F3·F4·F5)은 남기고 타일 글자(STAGE 여부)로 가른다
+            if (sg.sat() < 0.2 && sg.val() >= 90 && sg.area() > median * 2.5 && !whiteSeatBlock(sg, found, median)) { // 검은색 큰 블록(i-dle F3·F4·F5)은 남기고 타일 글자(STAGE 여부)로 가른다
                 continue;
             }
             if (sg.sat() < 0.2 && sg.area() > median * 2.5 && loose(sg)) { // 휘어진 어두운 회색 통로·구조물(고척돔): 외곽선이 실제 픽셀보다 훨씬 넓다. 꽉 찬 검은 블록은 남는다

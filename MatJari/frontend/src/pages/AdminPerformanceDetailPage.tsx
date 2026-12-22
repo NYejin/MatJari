@@ -16,6 +16,7 @@ import {
 import { toPayloadZones, toZoneRows, validateZoneRows, type ZoneRow } from "../api/zones";
 import SessionEditor, { checkSessionChanges, initialSessionRows, type SessionRow } from "../components/SessionEditor";
 import TextField from "../components/TextField";
+import ZoneDrawDialog, { type LocalBackground } from "../components/ZoneDrawDialog";
 import ZoneEditor from "../components/ZoneEditor";
 import ZoneMap, { hasShapedZone } from "../components/ZoneMap";
 import SeatmapUpload from "../components/SeatmapUpload";
@@ -780,6 +781,9 @@ function ZonesCard({ detail, onUpdated }: CardProps) {
   const [imageMode, setImageMode] = useState<"KEEP" | "LINK" | "CLEAR">("KEEP");
   const [aiBusy, setAiBusy] = useState<"link" | "image" | null>(null);
   const [aiNote, setAiNote] = useState("");
+  const [drawing, setDrawing] = useState(false);
+  // 직접 그리기에서 PC 이미지를 깔았으면 다시 열 때도 쓰게 이 화면에서만 들고 있는다(서버로 보내지 않는다)
+  const [background, setBackground] = useState<LocalBackground | null>(null);
 
   /** 다시 인식: 결과로 편집 목록을 통째로 바꾼다(저장은 아래 사유 + 구역 저장으로만). 월 횟수는 세지 않는다 */
   const recognize = async (kind: "link" | "image", run: () => Promise<AiExtractResult>) => {
@@ -799,6 +803,7 @@ function ZonesCard({ detail, onUpdated }: CardProps) {
       setAspect(typeof r.seatmapAspect === "number" && r.seatmapAspect > 0 ? r.seatmapAspect : null);
       setImage(kind === "link" ? (r.seatmapImage ?? null) : null);
       setImageMode(kind === "link" ? "LINK" : "CLEAR");
+      setBackground(null);
       const shaped = zones.filter((z) => z.shapePolygons && z.shapePolygons.length > 0).length;
       setAiNote(`구역 ${zones.length}개(모양 ${shaped}개)를 읽어 아래 목록을 바꿨어요. 아직 저장 전이에요 — 지도를 확인하고 사유를 적어 저장하세요.`);
     } catch (err) {
@@ -880,6 +885,12 @@ function ZonesCard({ detail, onUpdated }: CardProps) {
           <p className={`${ui.hint} basis-full`}>
             AI로 다시 읽어 아래 목록을 바꿔요(보관된 결과를 쓰지 않고 새로 읽음, 월 횟수 없음, 하루 전체 상한은 적용). 저장하기 전에는 공연에 반영되지 않아요.
           </p>
+          <div className="flex basis-full flex-wrap items-center gap-2">
+            <button type="button" className={button.outline} disabled={aiBusy !== null || busy} onClick={() => setDrawing(true)}>
+              직접 그리기
+            </button>
+            <span className={ui.hint}>좌석표 위에 구역 도형을 직접 그리거나 고쳐요. AI를 쓰지 않아요.</span>
+          </div>
           {aiNote && (
             <p className={`${ui.notice} basis-full`} role="status">
               {aiNote}
@@ -889,10 +900,28 @@ function ZonesCard({ detail, onUpdated }: CardProps) {
         {image && hasShapedZone(toPayloadZones(rows)) && (
           <ZoneMap zones={toPayloadZones(rows)} aspect={aspect} seatmapImage={image} />
         )}
-        {image && hasShapedZone(toPayloadZones(rows)) && (
-          <ZoneMap zones={toPayloadZones(rows)} aspect={aspect} seatmapImage={image} />
-        )}
         <ZoneEditor rows={rows} aspect={aspect} onChange={setRows} disabled={busy || aiBusy !== null} />
+        {drawing && (
+          <ZoneDrawDialog
+            rows={rows}
+            aspect={aspect}
+            seatmapImage={image}
+            background={background}
+            onClose={() => setDrawing(false)}
+            onApply={(r) => {
+              setRows(r.rows);
+              setAspect(r.aspect);
+              setBackground(r.background);
+              if (r.background) {
+                setImage(null); // PC 이미지를 기준으로 그린 좌표는 원본 링크 이미지와 맞지 않는다
+                setImageMode("CLEAR");
+              }
+              setDone("");
+              setAiNote("그린 구역을 아래 목록에 반영했어요. 아직 저장 전이에요. 사유를 적고 [구역 저장]을 누르세요.");
+              setDrawing(false);
+            }}
+          />
+        )}
         <ReasonField id="admin-perf-zones-reason" value={reason} onChange={setReason} disabled={busy} error={reasonError} />
         <Feedback done={done} error={error} />
         <button type="submit" className={`${button.solid} self-start`} disabled={busy} aria-busy={busy}>

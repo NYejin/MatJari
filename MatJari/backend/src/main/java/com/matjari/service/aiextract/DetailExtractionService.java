@@ -2494,7 +2494,7 @@ public class DetailExtractionService {
         if (store == null) {
             return null;
         }
-        Response stored = store.find(key).orElse(null);
+        Response stored = store.find(key).filter(r -> !mapMissing(r)).orElse(null); // 예전에 지도 없이 보관된 결과는 다시 읽는다
         if (stored != null) {
             synchronized (cache) {
                 cache.put(key, new CacheEntry(stored, clock.millis() + ttlMillis()));
@@ -2503,15 +2503,24 @@ public class DetailExtractionService {
         return stored;
     }
 
+    /** 지도 없는 결과를 메모리에만 두는 시간: 연달아 누를 때 횟수가 줄지 않을 만큼만 짧게 둔다. */
+    private static final long NO_MAP_TTL_MILLIS = 10 * 60_000L;
+
+    /** 구역 이름은 읽었는데 지도 모양이 하나도 없는 결과: DB에 보관하면 같은 링크가 보관 기간 내내 지도 없이 나오므로 보관하지도, 다시 쓰지도 않는다. */
+    static boolean mapMissing(Response r) {
+        return !r.zones().isEmpty() && r.zones().stream().allMatch(z -> z.shapePolygons() == null);
+    }
+
     /** 성공 결과 중 읽은 것이 있을 때만 보관한다(빈 결과를 붙들지 않는다). 메모리와 DB(V23) 둘 다. */
     private void cacheIfUseful(String key, Response r) {
         if (r.sessions().isEmpty() && r.zones().isEmpty()) {
             return;
         }
+        boolean noMap = mapMissing(r);
         synchronized (cache) {
-            cache.put(key, new CacheEntry(r, clock.millis() + ttlMillis()));
+            cache.put(key, new CacheEntry(r, clock.millis() + (noMap ? NO_MAP_TTL_MILLIS : ttlMillis())));
         }
-        if (store != null) {
+        if (store != null && !noMap) {
             store.save(key, r, ttlMillis());
         }
     }

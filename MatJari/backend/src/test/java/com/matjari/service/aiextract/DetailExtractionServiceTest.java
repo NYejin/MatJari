@@ -175,7 +175,7 @@ class DetailExtractionServiceTest {
         Clock clock = Clock.fixed(Instant.parse("2026-10-18T03:00:00Z"), ZoneId.of("Asia/Seoul"));
         DetailExtractionService.Response saved = new DetailExtractionService.Response(
                 List.of(new DetailExtractionService.SessionDto("2026-11-01", "19:00")), "AI",
-                List.of(new DetailExtractionService.ZoneDto("A구역", null)), null, true, false, false, false);
+                List.of(new DetailExtractionService.ZoneDto("A구역", List.of(List.of(List.of(0, 0), List.of(10, 0), List.of(10, 10))))), 1.0, true, false, false, false);
         when(store.find("melon:111")).thenReturn(java.util.Optional.of(saved));
         when(store.find("melon:222")).thenReturn(java.util.Optional.empty());
         DetailExtractionService restarted = new DetailExtractionService(new SourceKeyResolver(), preview, parser, fetcher,
@@ -187,6 +187,7 @@ class DetailExtractionServiceTest {
         assertThat(fake.firstCalls).isZero();
         verify(preview, never()).fetchPage(anyString(), anyString());
 
+        when(fetcher.fetch(anyString(), any())).thenReturn(List.of()); // 글자만 있는 페이지: 회차만 읽은 결과도 보관한다
         DetailExtractionService.Response fresh = restarted.extract(1L, MELON2);
         assertThat(fresh.cached()).isFalse();
         verify(store).save("melon:222", fresh, 168L * 3_600_000L);
@@ -194,6 +195,21 @@ class DetailExtractionServiceTest {
         // 저장된 JSON 이 다시 같은 응답으로 읽힌다(레코드 직렬화)
         com.fasterxml.jackson.databind.ObjectMapper om = new com.fasterxml.jackson.databind.ObjectMapper();
         assertThat(om.readValue(om.writeValueAsString(fresh), DetailExtractionService.Response.class)).isEqualTo(fresh);
+    }
+
+    @Test
+    void namesWithoutMapAreNotStoredAndOldStoredOnesAreReadAgain() {
+        // 멜론 214353: 지도 없이 보관된 결과가 7일 동안 다시 나왔다
+        AiResultStore store = mock(AiResultStore.class);
+        Clock clock = Clock.fixed(Instant.parse("2026-10-18T03:00:00Z"), ZoneId.of("Asia/Seoul"));
+        when(store.find("melon:111")).thenReturn(java.util.Optional.of(new DetailExtractionService.Response(List.of(), "NONE",
+                List.of(new DetailExtractionService.ZoneDto("A구역", null)), null, true, false, false, false)));
+        DetailExtractionService svc = new DetailExtractionService(new SourceKeyResolver(), preview, parser, fetcher,
+                new ImageSlicer(props), new ShapeSegmenter(), fake, new AiUsageLimiter(clock, props), props, clock, store);
+        assertThat(svc.extract(1L, MELON).cached()).isFalse();
+        assertThat(fake.firstCalls).isEqualTo(1);
+        verify(store, never()).save(anyString(), any(), org.mockito.ArgumentMatchers.anyLong());
+        assertThat(svc.extract(1L, MELON).cached()).isTrue(); // 바로 다시 누르면 횟수를 쓰지 않는다
     }
 
     @Test

@@ -105,4 +105,63 @@ class ZoneConsistencyTest {
         assertThat(out[20 * w + 34]).isEqualTo(blue);
         assertThat(out[2 * w + 2]).isEqualTo(black);
     }
+
+    private static ShapeSegmenter.Segment block(int id, int x, int y, int w, int h, double sat, double val) {
+        return new ShapeSegmenter.Segment(id, List.of(new int[]{x, y}, new int[]{x + w, y}, new int[]{x + w, y + h}, new int[]{x, y + h}),
+                w * h, x + w / 2, y + h / 2, sat, val);
+    }
+
+    @Test
+    void sameColoredTextPiecesAreNotALegend() {
+        // 멜론 214353(태연): 안내문의 연한 글자 조각 3개(거의 같은 색)를 범례로 봐 흰 구역을 모두 뺐다
+        assertThat(ZoneConsistency.distinctColors(List.of(new ZoneConsistency.Chip(0, 0, 9, 9, 0xFFC9E8F4),
+                new ZoneConsistency.Chip(20, 0, 29, 9, 0xFFCCE9F3), new ZoneConsistency.Chip(40, 0, 49, 9, 0xFFC6EBF3)))).isFalse();
+        assertThat(ZoneConsistency.distinctColors(List.of(new ZoneConsistency.Chip(0, 0, 9, 9, 0xFFFFFFFF),
+                new ZoneConsistency.Chip(20, 0, 29, 9, 0xFFCDF49D)))).isTrue();
+    }
+
+    @Test
+    void legendThatRejectsMostConfirmedZonesIsIgnored() {
+        java.util.Map<String, List<Integer>> zones = new java.util.LinkedHashMap<>();
+        java.util.Map<Integer, ShapeSegmenter.Segment> byId = new java.util.HashMap<>();
+        java.util.Map<Integer, Integer> color = new java.util.HashMap<>();
+        java.util.Map<Integer, String> reread = new java.util.HashMap<>();
+        for (int i = 1; i <= 6; i++) {
+            zones.put(String.valueOf(i), List.of(i));
+            byId.put(i, block(i, i * 50, 0, 40, 40, 0, 255));
+            color.put(i, 0xFFFFFFFF);
+            reread.put(i, String.valueOf(i));
+        }
+        int bg = 0xFF6EAFC8;
+        List<ZoneConsistency.Chip> wrong = List.of(new ZoneConsistency.Chip(0, 0, 9, 9, 0xFFE0E080), new ZoneConsistency.Chip(20, 0, 29, 9, 0xFF8DDADD));
+        List<ZoneConsistency.Chip> right = List.of(new ZoneConsistency.Chip(0, 0, 9, 9, 0xFFFFFFFF), new ZoneConsistency.Chip(20, 0, 29, 9, 0xFF8DDADD));
+        assertThat(ZoneConsistency.legendMismatch(zones, byId, color, wrong, bg, reread)).isTrue();
+        assertThat(ZoneConsistency.legendMismatch(zones, byId, color, right, bg, reread)).isFalse();
+        // 이름이 다시 읽히지 않은 구역은 근거가 없어 기존 규칙(범례 밖 색 제외)을 그대로 쓴다
+        assertThat(ZoneConsistency.legendMismatch(zones, byId, color, wrong, bg, java.util.Map.of())).isFalse();
+    }
+
+    @Test
+    void bigWhiteFloorBlockStaysWhenSeatsAreWhiteButGrayStructureIsDropped() {
+        List<ShapeSegmenter.Segment> found = new ArrayList<>();
+        for (int i = 1; i <= 8; i++) {
+            found.add(block(i, i * 60, 200, 50, 50, 0, 255));
+        }
+        found.add(block(9, 100, 0, 90, 80, 0, 255)); // 흰 플로어(A·B·D)
+        found.add(block(10, 300, 0, 90, 80, 0.05, 150)); // 회색 구조물
+        assertThat(ShapeSegmenter.dropStageLike(found)).extracting(ShapeSegmenter.Segment::id).contains(9).doesNotContain(10);
+    }
+
+    @Test
+    void resultWithNamesButNoShapesIsNotReusable() {
+        var named = new DetailExtractionService.ZoneDto("41", null);
+        var shaped = new DetailExtractionService.ZoneDto("42", List.of(List.of(List.of(0, 0), List.of(10, 0), List.of(10, 10))));
+        assertThat(DetailExtractionService.mapMissing(response(List.of(named)))).isTrue();
+        assertThat(DetailExtractionService.mapMissing(response(List.of(named, shaped)))).isFalse();
+        assertThat(DetailExtractionService.mapMissing(response(List.of()))).isFalse(); // 회차만 읽은 결과는 그대로 보관한다
+    }
+
+    private static DetailExtractionService.Response response(List<DetailExtractionService.ZoneDto> zones) {
+        return new DetailExtractionService.Response(List.of(), "NONE", zones, null, true, false, false, false);
+    }
 }

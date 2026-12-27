@@ -1,6 +1,6 @@
 package com.matjari.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.matjari.domain.NotificationType;
 import com.matjari.dto.request.TicketCreateRequest;
 import com.matjari.dto.response.ExchangeMatchResponse;

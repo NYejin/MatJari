@@ -1,8 +1,8 @@
 package com.matjari.service;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.matjari.domain.AdminActionLog;
 import com.matjari.domain.Performance;
 import com.matjari.domain.PerformanceEditProposal.SessionChange;
@@ -637,7 +637,7 @@ public class AdminPerformanceService {
     private String json(Map<String, ?> value) {
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return null; // 기록의 보조 정보일 뿐이라 직렬화 실패로 조치를 막지 않는다
         }
     }

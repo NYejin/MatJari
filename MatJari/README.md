@@ -115,6 +115,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 ```
 
 - `PUBLIC_URL`: 브라우저로 접속하는 주소. 이 PC에서만 `http://localhost`, 같은 공유기 안이면 `http://<이 PC의 사설 IP>`, 공개하면 `https://내도메인`.
+- 접속 주소가 localhost가 아니면 `SOCIAL_STATE_SECRET`(32바이트 이상, `openssl rand -base64 48`)도 채워야 한다. 비어 있거나 개발용 기본값이면 소셜 로그인을 쓰지 않아도 백엔드가 기동을 거부한다(`InsecureSecretsGuard`).
 - 접속 주소가 localhost가 아니면 메일 모드 `log`는 기동이 거부된다. `MAIL_MODE=smtp`와 `MAIL_*`를 채운다(Gmail은 앱 비밀번호).
 - 공개 인터넷에 열 때: Cloudflare Zero Trust에서 터널을 만들고(서비스 `http://web:80`) `.env`에 `TUNNEL_TOKEN`, `SOCIAL_COOKIE_SECURE=true`를 넣은 뒤 `--profile tunnel`을 붙여 올린다. 공유기 포트포워딩은 필요 없다.
 - 데이터는 Docker 볼륨(`mysql_data`, `upload_data`)에 있다. `down -v`는 DB까지 지운다. **백업**: 배포 clone에서 `.\deploy\register-backup-task.ps1`로 매일 04:00 자동 백업을 등록한다(`deploy\backup.ps1`: `mysqldump --single-transaction` gzip + 업로드 볼륨 tar, 기본 `%USERPROFILE%\MatJariBackups`, 14일 보관·최근 3개는 항상 남김, 운영 mysql이 꺼져 있으면 건너뜀). 업로드 묶음에는 인증 사진·채팅 사진(개인정보)이 있으니 백업 폴더 접근을 제한하고, 다른 디스크로 한 번 더 옮기면 PC 고장에도 남는다. 되살리는 방법은 `backup.ps1` 맨 위 주석.

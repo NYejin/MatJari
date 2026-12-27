@@ -1,8 +1,8 @@
 package com.matjari.service;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.matjari.domain.AbuseReport;
 import com.matjari.domain.AdminActionLog;
 import com.matjari.domain.ExchangeMatchStatus;
@@ -340,7 +340,7 @@ public class AdminUserService {
     private String json(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return null;
         }
     }

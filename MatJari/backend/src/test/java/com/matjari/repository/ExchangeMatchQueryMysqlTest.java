@@ -1,7 +1,6 @@
 package com.matjari.repository;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import tools.jackson.databind.ObjectMapper;
 import com.matjari.dto.response.ExchangeMatchResponse;
 import com.matjari.dto.response.PageResponse;
 import com.matjari.exception.FieldValidationException;
@@ -314,7 +313,7 @@ class ExchangeMatchQueryMysqlTest {
 
     @Test
     void 응답_JSON에_상대_이메일_등_개인정보가_없다() throws Exception {
-        ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
+        ObjectMapper mapper = new ObjectMapper();
         String json = mapper.writeValueAsString(service.findMine(u1, null, null, 0, 20))
                 + mapper.writeValueAsString(service.findOne(u1, m1));
 

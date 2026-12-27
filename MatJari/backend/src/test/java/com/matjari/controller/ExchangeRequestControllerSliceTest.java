@@ -22,8 +22,8 @@ import com.matjari.service.ExchangeRequestService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -57,13 +57,13 @@ class ExchangeRequestControllerSliceTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private JwtTokenProvider tokenProvider;
-    @MockBean
+    @MockitoBean
     private CustomUserDetailsService userDetailsService;
-    @MockBean
+    @MockitoBean
     private ExchangeRequestService exchangeRequestService;
-    @MockBean
+    @MockitoBean
     private ExchangeCandidateService exchangeCandidateService;
 
     @BeforeEach

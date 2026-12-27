@@ -7,8 +7,8 @@ import com.matjari.service.AuthService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -43,7 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         SecurityErrorResponseWriter.class, SecuritySliceTest.ProbeController.class, com.matjari.security.RefreshTokenCookie.class})
 class SecuritySliceTest {
 
-    @org.springframework.boot.test.mock.mockito.MockBean
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.matjari.service.social.SocialProperties socialProperties;
 
     private static final String ORIGIN = "http://localhost:5173";
@@ -70,19 +70,19 @@ class SecuritySliceTest {
     @Autowired
     private FilterRegistrationBean<JwtAuthenticationFilter> jwtAuthenticationFilterRegistration;
 
-    @MockBean
+    @MockitoBean
     private JwtTokenProvider tokenProvider;
-    @MockBean
+    @MockitoBean
     private CustomUserDetailsService userDetailsService;
-    @MockBean
+    @MockitoBean
     private AuthService authService;
-    @MockBean
+    @MockitoBean
     private com.matjari.service.EmailVerificationService emailVerificationService;
-    @MockBean
+    @MockitoBean
     private com.matjari.security.AuthRateLimiter authRateLimiter;
-    @MockBean
+    @MockitoBean
     private com.matjari.security.ClientIpResolver clientIpResolver;
-    @org.springframework.boot.test.mock.mockito.MockBean
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.matjari.service.PasswordResetService passwordResetService;
 
     @BeforeEach

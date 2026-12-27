@@ -7,8 +7,8 @@ import com.matjari.repository.UserRepository;
 import com.matjari.service.AuthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -35,9 +35,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         SecurityErrorResponseWriter.class, AuthService.class})
 class AuthLongPasswordSliceTest {
 
-    @org.springframework.boot.test.mock.mockito.MockBean
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.matjari.security.RefreshTokenCookie refreshTokenCookie;
-    @org.springframework.boot.test.mock.mockito.MockBean
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.matjari.service.RefreshTokenService refreshTokenService;
 
     @Autowired
@@ -45,23 +45,23 @@ class AuthLongPasswordSliceTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    @MockBean
+    @MockitoBean
     private UserRepository userRepository;
-    @MockBean
+    @MockitoBean
     private JwtTokenProvider tokenProvider;
-    @MockBean
+    @MockitoBean
     private CustomUserDetailsService userDetailsService;
-    @MockBean
+    @MockitoBean
     private AccountSuspensionChecker suspensionChecker;
-    @MockBean
+    @MockitoBean
     private com.matjari.service.EmailVerificationService emailVerificationService;
-    @MockBean
+    @MockitoBean
     private com.matjari.service.EmailOwnershipRecorder emailOwnershipRecorder;
-    @MockBean
+    @MockitoBean
     private com.matjari.security.AuthRateLimiter authRateLimiter;
-    @MockBean
+    @MockitoBean
     private com.matjari.security.ClientIpResolver clientIpResolver;
-    @org.springframework.boot.test.mock.mockito.MockBean
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.matjari.service.PasswordResetService passwordResetService;
 
     @Test

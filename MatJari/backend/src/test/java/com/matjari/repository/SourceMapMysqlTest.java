@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -91,9 +91,9 @@ class SourceMapMysqlTest {
     @Autowired
     private AdminPerformanceService adminService;
 
-    @MockBean
+    @MockitoBean
     private PerformancePreviewService previewService;
-    @MockBean
+    @MockitoBean
     private DetailExtractionService extraction;
 
     @BeforeEach

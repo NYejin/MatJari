@@ -10,7 +10,7 @@ isolation: worktree
 작업 위치: `MatJari/backend/` (저장소 루트 기준. 산출물 문서는 별도 `산출물/` 폴더에 있다.)
 
 ## 스택·패키지 구조 (spring-boot-conventions 스킬 참고)
-Spring Boot 3.x, Spring Security(JWT), Spring Data JPA, WebSocket(STOMP), MySQL, Flyway.
+Spring Boot 4.1.x, Spring Security(JWT), Spring Data JPA, WebSocket(STOMP), MySQL, Flyway.
 `com.matjari` 아래 `domain`(엔티티) · `controller` · `service` · `repository` · `config`(Security·WebSocket·Clock·JPA Auditing) · `security`(JwtTokenProvider) · `exception`(커스텀 예외 + GlobalExceptionHandler) · `dto`.
 
 ## 현재 범위

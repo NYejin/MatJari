@@ -660,7 +660,7 @@ keyset 조각의 내부: 저장소에 `size+1`건을 요청해 다음 조각 유
 - `{google|kakao|naver}.client-id`·`client-secret`(환경변수 `MATJARI_SOCIAL_GOOGLE_CLIENT_ID`·`..._SECRET`, `..._KAKAO_...`, `..._NAVER_...`), `authorize-uri`·`token-uri`·`userinfo-uri`(기본값은 위 고정 주소).
 - `backend-base-url`(`MATJARI_SOCIAL_BACKEND_BASE_URL`, 기본 `http://localhost:8080`): 리다이렉트 URI = `{backend-base-url}/api/auth/social/{provider}/callback`을 각 개발자 콘솔에 등록한다.
 - `frontend-base-url`(`MATJARI_SOCIAL_FRONTEND_BASE_URL`, 기본 `http://localhost:5173`): `matjari.websocket.allowed-origins`에 포함돼야 하며 기동 때 검증한다(위반이면 기동 실패).
-- `state-secret`(`MATJARI_SOCIAL_STATE_SECRET`, 32바이트 이상. 기본값은 개발용이라 운영에서는 거부), `cookie-secure`(`MATJARI_SOCIAL_COOKIE_SECURE`, 기본 false, 운영 true 요구).
+- `state-secret`(`MATJARI_SOCIAL_STATE_SECRET`, 32바이트 이상. 기본값은 개발용이라, 백엔드 주소가 루프백이 아니면 빈 값·기본값은 제공자가 모두 꺼져 있어도 기동을 거부한다), `cookie-secure`(`MATJARI_SOCIAL_COOKIE_SECURE`, 기본 false, 운영 true 요구).
 - client-id가 비어 있으면 그 제공자는 비활성이다. 모두 비면 소셜 기능과 기동 검증이 꺼진다.
 - `.env.example`·`docker-compose.yml`에 `SOCIAL_*` 변수를 추가했다(값이 비면 비활성).
 - 소셜 속도 제한의 IP도 아래 '인증 보안·속도 제한' 절의 `ClientIpResolver`로 구한다(`server.forward-headers-strategy`는 쓰지 않는다).

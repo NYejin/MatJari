@@ -24,7 +24,7 @@ class GlobalExceptionHandlerTest {
     void mapsStandardClientErrorsToKoreanMessages() {
         assertResponse(handler.handleException(new HttpRequestMethodNotSupportedException("GET")),
                 405, "지원하지 않는 요청 방식입니다.");
-        assertResponse(handler.handleException(new NoResourceFoundException(HttpMethod.GET, "x")),
+        assertResponse(handler.handleException(new NoResourceFoundException(HttpMethod.GET, "/x", "x")),
                 404, "요청한 리소스를 찾을 수 없습니다.");
         assertResponse(handler.handleException(new HttpMediaTypeNotSupportedException("text/plain")),
                 415, "지원하지 않는 형식입니다.");

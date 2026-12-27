@@ -205,7 +205,7 @@ DB는 Flyway V1~V34(V25는 조치 기록 CHECK 확장만), 30개 테이블(user_
 - **접속자 IP**: 모든 IP 속도 제한(로그인·가입·소셜·인증번호)은 `ClientIpResolver`로 IP를 구한다. 직접 연결 주소가 신뢰 프록시(`matjari.security.trusted-proxies`, 기본 루프백·사설망)일 때만 `X-Real-IP`(없으면 `X-Forwarded-For` 오른쪽부터 신뢰 프록시를 건너뛴 첫 주소)를 믿는다. nginx는 도커 사설망에서 온 `CF-Connecting-IP`(Cloudflare 터널)를 실제 IP로 바꿔 넘긴다(realip). Spring `forward-headers-strategy`는 쓰지 않는다.
 - **로그인 유지 토큰(V27 `refresh_token`, 2026-11-22)**: 리프레시 토큰은 무작위 32바이트 불투명 값을 HttpOnly 쿠키 `mj_rt`(Path=`/api/auth`, SameSite=Strict, 운영 Secure, 14일)로만 주고받고 DB에는 SHA-256 해시만 둔다. 재발급(`/api/auth/refresh`)마다 새 토큰으로 바꾸고(ROTATED), 이미 바뀐 토큰이 20초 유예를 지나 다시 오면 재사용으로 보고 그 로그인 계열 전체를 폐기한다(REUSE). 한 로그인 계열의 최대 수명은 30일(`family_started_at`, `matjari.auth.refresh-max-session-days`). 로그아웃은 계열 폐기와 쿠키 삭제, 탈퇴·강제 탈퇴는 그 사용자 전체 WITHDRAW, 이용 정지는 전체 ADMIN 폐기. `/refresh`·`/logout`은 `X-Requested-With: XMLHttpRequest` 헤더가 있어야 한다(CSRF). 응답 본문의 `refreshToken`은 항상 null(호환용 필드). 프런트는 액세스 토큰을 메모리에만 두고 시작할 때 쿠키로 재발급받으며, 재발급은 탭 안 single-flight + 탭 사이 `navigator.locks`로 하나씩, 로그아웃은 BroadcastChannel로 다른 탭에 알린다. 개발 서버(vite)는 `/api`·`/ws`를 백엔드로 프록시한다. 배포하면 기존 사용자는 한 번 다시 로그인해야 한다(옛 JWT 리프레시 미지원).
 - **비밀번호 찾기·변경(V28 `password_reset_token`·`users.credentials_changed_at`, 2026-11-22)**: 로그인 화면 '비밀번호를 잊었어요' → `/forgot-password`에서 `POST /api/auth/password-reset/request {email}`(항상 204, 가입 여부 비노출, IP당 10분 5회·이메일당 1시간 3회, 초과 429 `PASSWORD_RESET_RATE_LIMITED`)가 비밀번호 로그인 계정(미탈퇴)에만 30분짜리 일회용 링크 `/reset-password#token=`를 커밋 뒤 비동기로 메일 보낸다(토큰은 SHA-256 해시만 저장, 사용자당 살아 있는 링크 1개, 새 요청은 이전 링크 무효화). 메일을 실제로 보낼 수 없는 설정(log 모드 + 비루프백 주소)이면 계정 조회 전에 모든 요청에 503 `PASSWORD_RESET_UNAVAILABLE`. 확정 `POST /api/auth/password-reset/confirm {token, newPassword}`(204, 실패는 모두 400 `INVALID_RESET_TOKEN`)은 users → 토큰 PK 순으로 잠그고 비밀번호를 바꾼 뒤 그 사용자 리프레시 토큰 전체를 `PASSWORD_RESET`으로 폐기하고 로그인 실패 잠금을 푼다. 마이페이지 '비밀번호 변경'은 `PATCH /api/auth/password {currentPassword, newPassword}`(쿠키가 실리는 경로, 200 + 새 액세스 토큰, 현재 기기 계열만 남기고 나머지 폐기, 틀린 현재 비밀번호는 로그인 실패 카운터에 셈). 재설정·변경 시 `users.credentials_changed_at`을 갱신하고 JWT 필터·STOMP CONNECT가 그보다 이전 초에 발급된 액세스 토큰을 401로 거부하며 기존 STOMP 연결을 끊는다(같은 초 1초 창은 허용). 재설정 화면은 주소의 토큰을 읽자마자 `history.replaceState`로 지운다. SMTP 타임아웃 각 10초. 탈퇴 시 링크 행 삭제.
-- **개발용 비밀값 기동 거부**: 백엔드 주소가 루프백이 아니면 `jwt.secret` 개발 기본값·`changeme-dev-secret`을 거부하고, 이메일 인증을 켰을 때는 인증번호 해시 키 기본값도 거부한다(`InsecureSecretsGuard`).
+- **개발용 비밀값 기동 거부**: 백엔드 주소가 루프백이 아니면 `jwt.secret` 개발 기본값·`changeme-dev-secret`을 거부하고, 이메일 인증을 켰을 때는 인증번호 해시 키 기본값도 거부한다. 소셜 state 키(`SOCIAL_STATE_SECRET`)는 제공자가 모두 꺼져 있어도 빈 값·개발 기본값을 거부한다(`InsecureSecretsGuard`).
 - **웹 보안 헤더(nginx)**: 공통 헤더를 `security-headers.conf`로 빼 모든 location에서 include한다(location에 `add_header`가 있으면 상속되지 않던 문제). CSP(`script-src 'self'`, `img-src`는 포스터 허용 호스트 4개, `frame-ancestors 'none'` 등, 인라인 style 속성 때문에 `style-src 'unsafe-inline'`), Permissions-Policy, https일 때만 HSTS, `/api/auth/`는 nginx `limit_req`(IP당 분당 10회·burst 20). **포스터 허용 호스트를 추가하면 CSP `img-src`도 고친다.** 터널로 공개할 때는 `WEB_BIND=127.0.0.1`로 공유기 안 직접 http 접속을 막는다.
 
 ### 소셜 로그인 (구현됨, V14 `social_account`)
@@ -276,7 +276,7 @@ DB는 Flyway V1~V34(V25는 조치 기록 CHECK 확장만), 30개 테이블(user_
 
 ## 기술 스택·범위 제외
 
-- React+TS(Vite)+Tailwind CSS v4 / Spring Boot+Security(JWT)+JPA+WebSocket(STOMP) / DB는 MySQL. (FastAPI 좌석 인식 마이크로서비스는 삭제됨 — 아래 동결 항목)
+- React+TS(Vite)+Tailwind CSS v4 / Spring Boot 4.1(Spring이 주입하는 JSON 매퍼는 Jackson 3, 외부 JSON 직접 해석·jjwt·anthropic-java는 Jackson 2)+Security(JWT)+JPA+WebSocket(STOMP) / DB는 MySQL. (FastAPI 좌석 인식 마이크로서비스는 삭제됨 — 아래 동결 항목)
 - 범위 제외: 실결제(PG) 연동, 티켓팅 사이트 공식 API 연동, 네이티브 앱(모바일 웹/PWA로 결정).
 
 ## 좌석표 트랙 동결 (보존 사실만)

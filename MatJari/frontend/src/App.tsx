@@ -44,7 +44,9 @@ import GuidePage from "./pages/GuidePage";
 
 export default function App() {
   return (
-    <BrowserRouter>
+    // useTransitions={false}: v7 기본값은 화면 이동을 React.startTransition 으로 늦춘다. 로그인·로그아웃 때 세션 상태와 이동의
+    // 적용 순서가 v6 와 달라지지 않게 끈다(ProtectedRoute 의 /login 이동과 경합 방지).
+    <BrowserRouter useTransitions={false}>
       <Routes>
         {/* 공통 레이아웃: 모든 화면 상단에 Header. 홈(/)은 공개 — 비로그인이면 안내, 로그인이면 공연 목록 */}
         <Route element={<AppLayout />}>

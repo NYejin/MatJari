@@ -22,8 +22,8 @@ import com.matjari.service.AuthService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -50,29 +50,29 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, JwtAuthenticationEntryPoint.class, JwtAccessDeniedHandler.class, SecurityErrorResponseWriter.class})
 class ModerationControllerSliceTest {
 
-    @org.springframework.boot.test.mock.mockito.MockBean
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.matjari.security.RefreshTokenCookie refreshTokenCookie;
 
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private JwtTokenProvider tokenProvider;
-    @MockBean
+    @MockitoBean
     private CustomUserDetailsService userDetailsService;
-    @MockBean
+    @MockitoBean
     private AbuseReportService reportService;
-    @MockBean
+    @MockitoBean
     private AdminModerationService adminService;
-    @MockBean
+    @MockitoBean
     private AuthService authService;
-    @MockBean
+    @MockitoBean
     private com.matjari.service.EmailVerificationService emailVerificationService;
-    @MockBean
+    @MockitoBean
     private com.matjari.security.AuthRateLimiter authRateLimiter;
-    @MockBean
+    @MockitoBean
     private com.matjari.security.ClientIpResolver clientIpResolver;
-    @org.springframework.boot.test.mock.mockito.MockBean
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.matjari.service.PasswordResetService passwordResetService;
 
     @BeforeEach

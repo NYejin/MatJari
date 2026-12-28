@@ -280,32 +280,56 @@ class AuthHardeningTest {
     class SecretsGuard {
         private static final String JWT_DEFAULT = "dev-only-insecure-default-secret-please-override-with-JWT-SECRET-env";
         private static final String EMAIL_DEFAULT = "dev-only-insecure-email-code-secret-please-override";
+        private static final String STATE_DEFAULT = "dev-only-insecure-social-state-secret-please-override-0123456789";
+        private static final String STATE_REAL = "real-social-state-secret-value-0123456789";
 
         @Test
         void 루프백이면_개발_기본값을_허용한다() {
-            assertThatCode(() -> InsecureSecretsGuard.check(JWT_DEFAULT, EMAIL_DEFAULT, true, "http://localhost:8080"))
+            assertThatCode(() -> InsecureSecretsGuard.check(JWT_DEFAULT, EMAIL_DEFAULT, true, STATE_DEFAULT, "http://localhost:8080"))
                     .doesNotThrowAnyException();
         }
 
         @Test
         void 운영_주소에서_JWT_기본값과_예시값은_거부() {
-            assertThatThrownBy(() -> InsecureSecretsGuard.check(JWT_DEFAULT, "real", true, "https://api.example.com"))
+            assertThatThrownBy(() -> InsecureSecretsGuard.check(JWT_DEFAULT, "real", true, STATE_REAL, "https://api.example.com"))
                     .isInstanceOf(IllegalStateException.class).hasMessageNotContaining(JWT_DEFAULT);
-            assertThatThrownBy(() -> InsecureSecretsGuard.check("changeme-dev-secret", "real", false, "https://api.example.com"))
+            assertThatThrownBy(() -> InsecureSecretsGuard.check("changeme-dev-secret", "real", false, STATE_REAL, "https://api.example.com"))
                     .isInstanceOf(IllegalStateException.class);
         }
 
         @Test
         void 운영_주소에서_이메일_키_기본값은_인증이_켜져_있을_때만_거부() {
-            assertThatThrownBy(() -> InsecureSecretsGuard.check("real-jwt-secret-value-0123456789abcdef", EMAIL_DEFAULT, true, "https://api.example.com"))
+            assertThatThrownBy(() -> InsecureSecretsGuard.check("real-jwt-secret-value-0123456789abcdef", EMAIL_DEFAULT, true, STATE_REAL, "https://api.example.com"))
                     .isInstanceOf(IllegalStateException.class);
-            assertThatCode(() -> InsecureSecretsGuard.check("real-jwt-secret-value-0123456789abcdef", EMAIL_DEFAULT, false, "https://api.example.com"))
+            assertThatCode(() -> InsecureSecretsGuard.check("real-jwt-secret-value-0123456789abcdef", EMAIL_DEFAULT, false, STATE_REAL, "https://api.example.com"))
                     .doesNotThrowAnyException();
         }
 
         @Test
+        void 운영_주소에서_소셜_state_키가_비었거나_개발_기본값이면_거부() {
+            for (String bad : new String[]{null, "", "   ", STATE_DEFAULT, " " + STATE_DEFAULT + " "}) {
+                assertThatThrownBy(() -> InsecureSecretsGuard.check("real-jwt-secret-value-0123456789abcdef", "real", true, bad, "https://api.example.com"))
+                        .isInstanceOf(IllegalStateException.class).hasMessageContaining("SOCIAL_STATE_SECRET")
+                        .hasMessageNotContaining(STATE_DEFAULT);
+            }
+        }
+
+        @Test
+        void 소셜_state_키는_제공자가_모두_꺼져_있어도_기동_때_검사한다() {
+            com.matjari.service.social.SocialProperties social = new com.matjari.service.social.SocialProperties();
+            social.setBackendBaseUrl("https://api.example.com");
+            assertThat(social.anyEnabled()).isFalse();
+            com.matjari.service.EmailVerificationProperties email = new com.matjari.service.EmailVerificationProperties();
+            email.setEnabled(false); // state 키만 확인한다
+            InsecureSecretsGuard guard = new InsecureSecretsGuard("real-jwt-secret-value-0123456789abcdef", email, social);
+            assertThatThrownBy(guard::validate).isInstanceOf(IllegalStateException.class).hasMessageContaining("SOCIAL_STATE_SECRET");
+            social.setStateSecret(STATE_REAL);
+            assertThatCode(guard::validate).doesNotThrowAnyException();
+        }
+
+        @Test
         void 운영_주소에서_새_비밀값은_통과() {
-            assertThatCode(() -> InsecureSecretsGuard.check("real-jwt-secret-value-0123456789abcdef", "real-email-secret", true, "https://api.example.com"))
+            assertThatCode(() -> InsecureSecretsGuard.check("real-jwt-secret-value-0123456789abcdef", "real-email-secret", true, STATE_REAL, "https://api.example.com"))
                     .doesNotThrowAnyException();
         }
     }

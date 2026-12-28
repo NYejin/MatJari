@@ -16,12 +16,12 @@ import com.matjari.service.ChatService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.AbstractMockHttpServletRequestBuilder;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -54,11 +54,11 @@ class ChatControllerSliceTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private JwtTokenProvider tokenProvider;
-    @MockBean
+    @MockitoBean
     private CustomUserDetailsService userDetailsService;
-    @MockBean
+    @MockitoBean
     private ChatService chatService;
 
     @BeforeEach
@@ -69,7 +69,7 @@ class ChatControllerSliceTest {
         when(userDetailsService.loadUserById(1L)).thenReturn(AuthUserPrincipal.of(1L, "a@b.com"));
     }
 
-    private static MockHttpServletRequestBuilder auth(MockHttpServletRequestBuilder builder) {
+    private static <B extends AbstractMockHttpServletRequestBuilder<B>> B auth(B builder) {
         return builder.header("Authorization", "Bearer good");
     }
 

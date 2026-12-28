@@ -24,6 +24,9 @@ spring:
       # 스키마는 Flyway(db/migration/V*.sql)만 변경한다. Hibernate는 엔티티와 일치하는지 검증만 한다.
       ddl-auto: validate
     show-sql: true
+  jackson:
+    # Boot 4 의 기본 매퍼(Jackson 3)를 Boot 3 때와 같은 규칙(날짜 형식·필드 순서·빈 기본형 처리 등)으로 맞춰 API 응답·요청 형식을 유지한다
+    use-jackson2-defaults: true
   flyway:
     enabled: true
     locations: classpath:db/migration

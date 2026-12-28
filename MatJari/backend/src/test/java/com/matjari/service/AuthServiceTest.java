@@ -200,8 +200,7 @@ class AuthServiceTest {
     void signupBodyWithRoleAdminIsIgnoredAndCreatesUser() throws Exception {
         when(userRepository.saveAndFlush(any(User.class))).thenAnswer(inv -> inv.getArgument(0));
         // Spring Boot 기본 ObjectMapper와 같은 설정(알 수 없는 속성 무시)으로 요청 본문을 역직렬화
-        com.fasterxml.jackson.databind.ObjectMapper mapper =
-                org.springframework.http.converter.json.Jackson2ObjectMapperBuilder.json().build();
+        tools.jackson.databind.ObjectMapper mapper = tools.jackson.databind.json.JsonMapper.builder().build();
         SignupRequest request = mapper.readValue(
                 "{\"email\":\"a@b.com\",\"password\":\"password123\",\"nickname\":\"닉네임\",\"role\":\"ADMIN\"}",
                 SignupRequest.class);

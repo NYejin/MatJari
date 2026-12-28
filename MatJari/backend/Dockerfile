@@ -1,5 +1,5 @@
 # ---- Build stage ----
-FROM gradle:8.7-jdk17 AS build
+FROM gradle:8.14.9-jdk17 AS build
 WORKDIR /app
 COPY build.gradle ./
 COPY src ./src

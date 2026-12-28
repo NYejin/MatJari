@@ -44,14 +44,14 @@ export const usersApi = {
     return data;
   },
 
-  /** POST /api/users/me/email-verification/code — 인증번호 메일 발송(204). 409 EMAIL_ALREADY_VERIFIED, 429, 503 */
-  async sendEmailVerificationCode(): Promise<void> {
-    await apiClient.post("/users/me/email-verification/code");
+  /** POST /api/users/me/email-verification/code — 인증번호 메일 발송(204). email은 이메일이 없는 소셜 가입자만 보낸다(받을 주소, 400 email). 409 EMAIL_ALREADY_VERIFIED, 429, 503 */
+  async sendEmailVerificationCode(email?: string): Promise<void> {
+    await apiClient.post("/users/me/email-verification/code", email ? { email } : undefined);
   },
 
-  /** POST /api/users/me/email-verification/confirm {code} — 200 설정 응답. 400 code(틀림·만료) */
-  async confirmEmailVerification(code: string): Promise<NotificationSettings> {
-    const { data } = await apiClient.post<NotificationSettings>("/users/me/email-verification/confirm", { code });
+  /** POST /api/users/me/email-verification/confirm {code, email?} — 200 설정 응답. 400 code(틀림·만료)·email(다른 계정이 씀) */
+  async confirmEmailVerification(code: string, email?: string): Promise<NotificationSettings> {
+    const { data } = await apiClient.post<NotificationSettings>("/users/me/email-verification/confirm", { code, email });
     return data;
   },
 };

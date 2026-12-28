@@ -17,6 +17,7 @@
 
 ### 2026-12-28
 
+- [구현] 이메일이 없는 소셜 가입자가 마이페이지 '알림 설정'에서 받을 이메일을 등록·인증하고 알림 메일을 받을 수 있게 했다(확인되면 계정 이메일로 저장, 다른 계정이 쓰는 주소는 거절, DB 변경 없음) — `feature/social-email-register`
 - [운영] Spring Boot 3.3.13 → 4.1.4(Security 7.1, Hibernate 7.4, Flyway 12, Tomcat 11, Jackson 3), Gradle 8.7 → 8.14.9. 3.3 무료 보안 패치 종료 대응, DB 변경 없음. 운영 주소에서 `SOCIAL_STATE_SECRET`이 비었거나 개발 기본값이면 기동 거부 — `fix/spring-boot-4`
 
 ### 2026-12-22

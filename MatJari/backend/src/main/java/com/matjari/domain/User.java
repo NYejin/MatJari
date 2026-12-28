@@ -115,6 +115,14 @@ public class User {
         this.credentialsChangedAt = java.util.Objects.requireNonNull(now, "now");
     }
 
+    /**
+     * 이메일이 없는 소셜 가입자(자리표시 이메일)의 계정 이메일을 소유가 확인된 주소로 바꾼다. 비밀번호 로그인 여부는 그대로다(소셜 로그인만 가능).
+     * 확인·중복 검사는 호출 쪽(NotificationSettingService)이 한다.
+     */
+    public void registerEmail(String verifiedEmail) {
+        this.email = java.util.Objects.requireNonNull(verifiedEmail, "verifiedEmail");
+    }
+
     /** 닉네임 변경. 검증·정규화는 호출 쪽(UserService)이 한다. */
     public void changeNickname(String nickname) {
         this.nickname = nickname;

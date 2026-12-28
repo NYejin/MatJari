@@ -708,6 +708,7 @@ keyset 조각의 내부: 저장소에 `size+1`건을 요청해 다음 조각 유
 |---|---|---|
 | PATCH | /api/users/me | `{nickname}` 닉네임 수정. 가입과 같은 규칙(JS trim 뒤 2~20자, 제어·제로폭·채움 문자 거부), 중복 허용, 같은 값이면 멱등 200, 규칙 위반은 400 필드 오류. 응답은 `UserResponse` |
 | GET | /api/users/me | 응답에 `emailPlaceholder`(소셜 가입 자리표시 이메일이면 true, 이때 `email`은 null)와 `passwordLoginEnabled`를 더했다 |
+| POST | /api/users/me/email-verification/code · /confirm | 이메일이 없는 소셜 가입자는 본문의 `email`로 받을 주소를 등록한다(확인되면 `users.email`이 그 주소로 바뀐다, 다른 계정이 쓰면 400 `email`). 실제 이메일이 있으면 `email`은 무시한다 |
 | GET | /api/users/me/social | `{accounts:[{provider, linkedAt}], providers:[활성 제공자], canUnlink}`. `canUnlink` = `passwordLoginEnabled` 또는 연결 2개 이상 |
 | POST | /api/users/me/social/{provider}/link | 연결 시작. `{authorizeUrl}`(`/api/auth/social/{provider}/authorize?link={ticket}`, 상대 경로)을 준다. 티켓은 (사용자, 제공자)에 묶인 32바이트 1회용(60초, 서버 메모리, `SocialLinkTicketStore`). 이미 연결돼 있으면 409 `SOCIAL_ALREADY_LINKED`, 비활성 제공자면 404 `SOCIAL_PROVIDER_DISABLED`, 사용자당 분당 10회(`matjari.social.link-per-minute`) 초과는 429 `SOCIAL_RATE_LIMITED` |
 | POST | /api/users/me/social/confirm | `{code}` 연결 확정(아래 흐름). 200 `{provider}` |

@@ -221,7 +221,7 @@ DB는 Flyway V1~V34(V25는 조치 기록 CHECK 확장만), 30개 테이블(user_
 
 ### 프로필 수정·소셜 계정 연결 (구현됨, V16)
 - **닉네임**: `PATCH /api/users/me {nickname}`로 바꾼다. 규칙은 가입과 같다(JS trim 뒤 2~20자, 제어·제로폭·채움 문자 불가). 중복 닉네임은 허용한다. 같은 값이면 멱등 200.
-- **이메일·비밀번호는 바꾸지 않는다.** 소셜 가입자는 자리표시 이메일이라 `/api/users/me`에서 `email`이 null이고 `emailPlaceholder=true`다. 화면은 "소셜 계정으로 가입해 이메일이 없어요"를 보인다.
+- **실제 이메일은 바꾸지 않는다.** 소셜 가입자의 자리표시 이메일은 `/api/users/me`에서 `email`이 null이고 `emailPlaceholder=true`다. **이메일이 없는 소셜 가입자는 마이페이지 '알림 설정'에서 메일을 받을 이메일을 등록할 수 있다(2026-12-28, 사용자 지시, DB 변경 없음)**: `POST /api/users/me/email-verification/code {email}` → `/confirm {email, code}`로 소유를 확인하면 `users.email`이 자리표시에서 그 주소로 바뀌고 `email_verified_at`이 채워져 알림 메일을 받는다. 다른 계정이 쓰는 이메일은 400 `email`이고, 비밀번호 로그인은 계속 불가다. 실제 이메일이 있는 계정이 보낸 `email`은 무시한다(이메일 변경은 여전히 없다).
 - **비밀번호 로그인 가능 여부**: `users.password_login_enabled`(일반 가입 true, 소셜 가입 false)로 마지막 로그인 수단을 판단한다. 소셜 가입자는 비밀번호를 설정할 수 없다.
 - **소셜 계정 연결은 명시적으로만 한다.** 마이페이지 '소셜 계정 연결' 카드에서 로그인한 본인이 제공자를 골라 시작한다. 제공자 인증이 끝나도 콜백은 저장하지 않고 일회용 연결 확정 코드(60초)만 넘기며, 로그인 세션이 `POST /api/users/me/social/confirm`으로 확정해야 저장된다. 이메일이 같다고 자동으로 합치지 않는다.
 - 사용자당 제공자 1개(`social_account` UNIQUE(user_id, provider)). 이미 같은 제공자가 연결돼 있으면 409 `SOCIAL_ALREADY_LINKED`, 그 계정이 다른 사용자에게 연결돼 있으면 409 `SOCIAL_LINKED_OTHER`.

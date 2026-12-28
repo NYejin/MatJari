@@ -103,15 +103,15 @@ class NotificationSettingServiceTest {
     @Test
     void 인증번호_발송_자리표시_이메일은_400_이미_확인됨은_409_보낼_수_없는_설정은_503() {
         user(2L, "google.abcdef0123456789@social.matjari.invalid");
-        assertThatThrownBy(() -> service.sendVerificationCode(2L, "1.1.1.1"))
+        assertThatThrownBy(() -> service.sendVerificationCode(2L, null, "1.1.1.1"))
                 .isInstanceOf(com.matjari.exception.FieldValidationException.class);
         user(1L, "a@b.com");
         when(settings.findById(1L)).thenReturn(Optional.of(verified()));
-        assertThatThrownBy(() -> service.sendVerificationCode(1L, "1.1.1.1"))
+        assertThatThrownBy(() -> service.sendVerificationCode(1L, null, "1.1.1.1"))
                 .isInstanceOf(com.matjari.exception.ConflictException.class);
         when(settings.findById(1L)).thenReturn(Optional.empty());
         NotificationSettingService logOnProd = newService("log");
-        assertThatThrownBy(() -> logOnProd.sendVerificationCode(1L, "1.1.1.1"))
+        assertThatThrownBy(() -> logOnProd.sendVerificationCode(1L, null, "1.1.1.1"))
                 .isInstanceOfSatisfying(EmailVerificationService.EmailCodeRateLimitedException.class,
                         e -> assertThat(e.getCode()).isEqualTo("EMAIL_UNAVAILABLE"));
         org.mockito.Mockito.verifyNoInteractions(verification);
@@ -121,7 +121,7 @@ class NotificationSettingServiceTest {
     void 인증번호_발송은_계정_이메일로_보낸다() {
         user(1L, "a@b.com");
         when(settings.findById(1L)).thenReturn(Optional.empty());
-        service.sendVerificationCode(1L, "1.1.1.1");
+        service.sendVerificationCode(1L, null, "1.1.1.1");
         verify(verification).sendCodeForAccount("a@b.com", "1.1.1.1");
     }
 
@@ -131,7 +131,7 @@ class NotificationSettingServiceTest {
         ReflectionTestUtils.setField(u, "id", 1L);
         when(users.findByIdForUpdate(1L)).thenReturn(Optional.of(u));
         when(settings.findById(1L)).thenReturn(Optional.empty());
-        assertThat(service.confirmVerification(1L, "123456")).isEqualTo(new NotificationSettingDtos.Response(true, true, true));
+        assertThat(service.confirmVerification(1L, null, "123456")).isEqualTo(new NotificationSettingDtos.Response(true, true, true));
         verify(verification).verifyAndConsumeForAccount("a@b.com", "123456");
         verify(recorder).markVerified(1L);
     }
@@ -142,7 +142,7 @@ class NotificationSettingServiceTest {
         ReflectionTestUtils.setField(u, "id", 1L);
         when(users.findByIdForUpdate(1L)).thenReturn(Optional.of(u));
         when(settings.findById(1L)).thenReturn(Optional.of(verified()));
-        assertThat(service.confirmVerification(1L, "000000").emailVerified()).isTrue();
+        assertThat(service.confirmVerification(1L, null, "000000").emailVerified()).isTrue();
         org.mockito.Mockito.verifyNoInteractions(verification, recorder);
     }
 
@@ -155,5 +155,56 @@ class NotificationSettingServiceTest {
         ReflectionTestUtils.setField(gone, "withdrawnAt", NOW);
         when(users.findById(8L)).thenReturn(Optional.of(gone));
         assertThatThrownBy(() -> service.update(8L, true)).isInstanceOf(InsufficientAuthenticationException.class);
+    }
+
+    private static final String PLACEHOLDER = "naver.abcdef0123456789@social.matjari.invalid";
+
+    @Test
+    void 이메일이_없는_소셜_가입자는_입력한_주소로_인증번호를_받는다() {
+        user(2L, PLACEHOLDER);
+        service.sendVerificationCode(2L, " Me@Example.com ", "1.1.1.1");
+        verify(verification).sendCodeForAccount("me@example.com", "1.1.1.1");
+    }
+
+    @Test
+    void 다른_계정이_쓰는_주소와_예약_도메인은_400_email이고_보내지_않는다() {
+        user(2L, PLACEHOLDER);
+        when(users.existsByEmail("used@example.com")).thenReturn(true);
+        for (String bad : new String[]{"used@example.com", "x@social.matjari.invalid", " "}) {
+            assertThatThrownBy(() -> service.sendVerificationCode(2L, bad, "1.1.1.1"))
+                    .isInstanceOf(com.matjari.exception.FieldValidationException.class);
+        }
+        org.mockito.Mockito.verifyNoInteractions(verification);
+    }
+
+    @Test
+    void 실제_이메일이_있는_계정은_다른_주소를_보내도_계정_이메일만_쓴다() {
+        user(1L, "a@b.com");
+        service.sendVerificationCode(1L, "other@example.com", "1.1.1.1");
+        verify(verification).sendCodeForAccount("a@b.com", "1.1.1.1");
+    }
+
+    @Test
+    void 소셜_가입자가_확인하면_계정_이메일이_바뀌고_비밀번호_로그인은_계속_불가다() {
+        User u = User.createSocial(PLACEHOLDER, "enc", "닉");
+        ReflectionTestUtils.setField(u, "id", 2L);
+        when(users.findByIdForUpdate(2L)).thenReturn(Optional.of(u));
+        assertThat(service.confirmVerification(2L, "me@example.com", "123456")).isEqualTo(new NotificationSettingDtos.Response(true, true, true));
+        assertThat(u.getEmail()).isEqualTo("me@example.com");
+        assertThat(u.isPasswordLoginEnabled()).isFalse();
+        verify(verification).verifyAndConsumeForAccount("me@example.com", "123456");
+        verify(recorder).markVerified(2L);
+    }
+
+    @Test
+    void 코드가_틀리면_이메일은_그대로다() {
+        User u = User.createSocial(PLACEHOLDER, "enc", "닉");
+        when(users.findByIdForUpdate(2L)).thenReturn(Optional.of(u));
+        org.mockito.Mockito.doThrow(new com.matjari.exception.FieldValidationException("code", "x"))
+                .when(verification).verifyAndConsumeForAccount("me@example.com", "000000");
+        assertThatThrownBy(() -> service.confirmVerification(2L, "me@example.com", "000000"))
+                .isInstanceOf(com.matjari.exception.FieldValidationException.class);
+        assertThat(u.getEmail()).isEqualTo(PLACEHOLDER);
+        org.mockito.Mockito.verifyNoInteractions(recorder);
     }
 }

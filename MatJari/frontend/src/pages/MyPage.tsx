@@ -108,7 +108,7 @@ export default function MyPage() {
             {visibleEmail}
           </p>
         ) : (
-          <p className={cls.email}>소셜 계정으로 가입해 이메일이 없어요</p>
+          <p className={cls.email}>등록된 이메일이 없어요. 아래 알림 설정에서 등록할 수 있어요</p>
         )}
       </>
     );

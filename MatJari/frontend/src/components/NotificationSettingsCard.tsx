@@ -1,15 +1,18 @@
 import { useEffect, useId, useState } from "react";
 import { usersApi } from "../api/users";
 import { getErrorCode, getErrorNumber, parseApiError } from "../api/errors";
-import { EMAIL_CODE_LENGTH, validateEmailCode } from "../api/authValidation";
+import { EMAIL_CODE_LENGTH, EMAIL_MAX_LENGTH, normalizeEmail, validateEmail, validateEmailCode } from "../api/authValidation";
+import { useAuth } from "../hooks/useAuth";
 import type { NotificationSettings } from "../types/user";
 import TextField from "./TextField";
 import { FOCUS_RING, button, ui } from "./ui";
 
 // 마이페이지 '알림 설정' 카드 — 알림 메일 받기 스위치 (GET·PATCH /api/users/me/notification-settings).
+// 소셜 가입으로 이메일이 없으면 받을 이메일을 직접 적고 인증번호로 확인해 등록한다(확인되면 계정 이메일이 된다).
 // 저장 중에는 스위치를 잠그고, 실패하면 이전 값으로 되돌린다.
 
 export default function NotificationSettingsCard() {
+  const { reloadProfile } = useAuth();
   const [settings, setSettings] = useState<NotificationSettings | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -17,6 +20,10 @@ export default function NotificationSettingsCard() {
   const [retryKey, setRetryKey] = useState(0);
   // 이메일 확인: 다시 받기 가능 시각(ms), 인증번호 입력
   const [codeSent, setCodeSent] = useState(false);
+  // 이메일이 없는 소셜 가입자가 등록할 주소. sentEmail은 인증번호를 실제로 보낸 주소(확인할 때 이 값을 쓴다)
+  const [email, setEmail] = useState("");
+  const [sentEmail, setSentEmail] = useState("");
+  const [emailError, setEmailError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [resendAt, setResendAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -53,12 +60,19 @@ export default function NotificationSettingsCard() {
   const waitSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
 
   const sendCode = async () => {
-    if (sending || waitSeconds > 0) return;
+    if (!settings || sending || waitSeconds > 0) return;
+    const target = settings.emailAvailable ? undefined : normalizeEmail(email);
+    if (target !== undefined) {
+      const invalid = validateEmail(target);
+      setEmailError(invalid ?? null);
+      if (invalid) return;
+    }
     setSending(true);
     setVerifyError(null);
     setVerifyNotice(null);
     try {
-      await usersApi.sendEmailVerificationCode();
+      await usersApi.sendEmailVerificationCode(target);
+      setSentEmail(target ?? "");
       setCodeSent(true);
       setCode("");
       setCodeError(null);
@@ -86,7 +100,9 @@ export default function NotificationSettingsCard() {
       } else if (errCode === "EMAIL_SEND_FAILED" || errCode === "EMAIL_UNAVAILABLE") {
         setVerifyError("지금은 인증 메일을 보낼 수 없어요. 잠시 뒤 다시 시도해 주세요.");
       } else {
-        setVerifyError(parseApiError(err, "인증번호를 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.").message);
+        const parsed = parseApiError(err, "인증번호를 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.");
+        if (target !== undefined && parsed.fieldErrors.email) setEmailError(parsed.fieldErrors.email);
+        else setVerifyError(parsed.message);
       }
     } finally {
       setSending(false);
@@ -101,7 +117,8 @@ export default function NotificationSettingsCard() {
     setConfirming(true);
     setVerifyError(null);
     try {
-      const res = await usersApi.confirmEmailVerification(code.trim());
+      const res = await usersApi.confirmEmailVerification(code.trim(), sentEmail || undefined);
+      if (sentEmail) reloadProfile(); // 새로 등록한 이메일을 마이페이지 위쪽에도 보인다
       setSettings(res);
       setCodeSent(false);
       setCode("");
@@ -109,6 +126,7 @@ export default function NotificationSettingsCard() {
     } catch (err) {
       const parsed = parseApiError(err, "이메일을 확인하지 못했어요. 잠시 뒤 다시 시도해 주세요.");
       if (parsed.fieldErrors.code) setCodeError(parsed.fieldErrors.code);
+      else if (parsed.fieldErrors.email) setEmailError(parsed.fieldErrors.email);
       else setVerifyError(parsed.message);
     } finally {
       setConfirming(false);
@@ -179,12 +197,37 @@ export default function NotificationSettingsCard() {
             사이트를 보고 있지 않을 때 새 제안·예약 제안·채팅·새 후보를 메일로 알려 드려요. 5분 안에 사이트에서 확인하면 메일은
             보내지 않고, 메일은 30분에 한 번까지만 보내요.
           </p>
-          {settings && !settings.emailAvailable && (
-            <p className={ui.warning}>소셜 계정으로 가입해 이메일이 없어 메일 알림을 받을 수 없어요.</p>
-          )}
-          {settings?.emailAvailable && !settings.emailVerified && (
+          {settings && !settings.emailVerified && (
             <div className="flex flex-col gap-2">
-              <p className={ui.hint}>메일을 받으려면 먼저 이메일 주소를 확인해 주세요. 확인 전에는 알림 메일을 보내지 않아요.</p>
+              {settings.emailAvailable ? (
+                <p className={ui.hint}>메일을 받으려면 먼저 이메일 주소를 확인해 주세요. 확인 전에는 알림 메일을 보내지 않아요.</p>
+              ) : (
+                <>
+                  <p className={ui.warning}>
+                    아직 등록된 이메일이 없어요. 메일을 받을 이메일을 적고 인증번호로 확인해 주세요. 로그인은 지금처럼 소셜 계정으로 해요.
+                  </p>
+                  <TextField
+                    id="notification-email"
+                    label="메일을 받을 이메일"
+                    type="email"
+                    autoComplete="email"
+                    maxLength={EMAIL_MAX_LENGTH}
+                    value={email}
+                    onChange={(e) => {
+                      // 주소를 바꾸면 앞서 받은 인증번호는 쓸 수 없으므로 다시 받게 한다
+                      setEmail(e.target.value);
+                      setEmailError(null);
+                      setCodeSent(false);
+                      setResendAt(0); // 다시 받기 대기는 주소마다 따로다(서버가 확인한다)
+                      setCode("");
+                      setCodeError(null);
+                      setVerifyNotice(null);
+                    }}
+                    disabled={sending || confirming}
+                    error={emailError ?? undefined}
+                  />
+                </>
+              )}
               <div>
                 <button type="button" className={button.outline} onClick={() => void sendCode()} disabled={sending || waitSeconds > 0} aria-busy={sending}>
                   {sending ? "보내는 중..." : waitSeconds > 0 ? `다시 받기 (${waitSeconds}초 후)` : codeSent ? "인증번호 다시 받기" : "인증번호 받기"}
